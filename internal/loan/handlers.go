@@ -943,12 +943,12 @@ func stringToUUID(id string) (pgtype.UUID, error) {
 	return pgtype.UUID{Bytes: [16]byte(parsed), Valid: true}, nil
 }
 
-func resolveBranchID(branchID int64) int64 {
-	if branchID == 0 {
-		return defaultBranchID
-	}
-	return branchID
-}
+// func resolveBranchID(branchID int64) int64 {
+// 	if branchID == 0 {
+// 		return defaultBranchID
+// 	}
+// 	return branchID
+// }
 
 func parseNumeric(val string) (pgtype.Numeric, error) {
 	var numeric pgtype.Numeric

@@ -1,0 +1,63 @@
+name: Build and Push App to ECR
+
+on:
+    push:
+        branches:
+            - main
+
+concurrency:
+    group: build-main
+    cancel-in-progress: true
+
+env:
+    AWS_REGION: eu-north-1
+    AWS_IAM_ROLE: arn:aws:iam::331690204058:role/github-actions
+    #
+
+jobs:
+    build-and-push:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+
+        permissions:
+            id-token: write
+            contents: read
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v6
+
+            - name: Show OIDC claims
+              uses: actions/github-script@v8
+              with:
+                  script: |
+                      const token = await core.getIDToken('sts.amazonaws.com');
+                      const claims = JSON.parse(
+                        Buffer.from(token.split('.')[1], 'base64url').toString()
+                      );
+
+                      core.info(JSON.stringify({
+                        iss: claims.iss,
+                        aud: claims.aud,
+                        sub: claims.sub
+                      }));
+
+            - name: Configure AWS credentials
+              uses: aws-actions/configure-aws-credentials@v5
+              with:
+                  audience: sts.amazonaws.com
+                  aws-region: ${{ env.AWS_REGION }}
+                  role-to-assume: ${{ env.AWS_IAM_ROLE }}
+
+            - name: Login to Amazon ECR
+              id: login-ecr
+              uses: aws-actions/amazon-ecr-login@v2
+
+            - name: Build and push Docker image
+              env:
+                  ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+                  ECR_REPOSITORY: ${{ github.repository }}
+                  IMAGE_TAG: latest
+              run: |
+                  docker build -t "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" .
+                  docker push "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
