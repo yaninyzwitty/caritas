@@ -183,6 +183,13 @@ func main() {
 	exitOnError("failed to register contribution gateway", contributionv1.RegisterContributionServiceHandler(ctx, gateway, gatewayConnection))
 
 	mux := http.NewServeMux()
+
+	// ALB health check
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok"))
+	})
+
 	// Limit gateway request bodies because generated decoders otherwise accept an
 	// unbounded body, allowing a small public request to exhaust server memory.
 	mux.Handle("/api/v1/", http.MaxBytesHandler(gateway, 1<<20))
